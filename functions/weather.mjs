@@ -60,8 +60,8 @@ export default async (req) => {
   const url =
     "https://api.open-meteo.com/v1/forecast" +
     "?latitude=43.0633&longitude=-88.4134" +
-    "&current=temperature_2m,apparent_temperature,weathercode,windspeed_10m,winddirection_10m,relativehumidity_2m,surface_pressure,visibility" +
-    "&daily=temperature_2m_max,temperature_2m_min,weathercode,precipitation_probability_max,sunrise,sunset" +
+    "&current=temperature_2m,apparent_temperature,weather_code,windspeed_10m,winddirection_10m,relativehumidity_2m,surface_pressure,visibility" +
+    "&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max,sunrise,sunset" +
     "&temperature_unit=celsius&windspeed_unit=kmh&timezone=America%2FChicago&forecast_days=6";
 
   const r = await fetch(url);
@@ -72,7 +72,7 @@ export default async (req) => {
   cache = {
     temp: toF(c.temperature_2m),
     feels: toF(c.apparent_temperature),
-    desc: WX_DESC[c.weathercode] ?? "",
+    desc: WX_DESC[c.weather_code] ?? "",
     wind: `${toMph(c.windspeed_10m)} mph ${wDir(c.winddirection_10m)}`,
     humidity: c.relativehumidity_2m + "%",
     pressure: toInHg(c.surface_pressure),
@@ -81,7 +81,7 @@ export default async (req) => {
     moon: moonPhase(new Date()),
     forecast: d.daily.time.slice(0, 5).map((t, i) => ({
       day: i === 0 ? "Today" : DAY_NAMES[new Date(t + "T12:00:00").getDay()],
-      icon: WX_ICON[d.daily.weathercode[i]] ?? "🌡️",
+      icon: WX_ICON[d.daily.weather_code[i]] ?? "🌡️",
       precip: d.daily.precipitation_probability_max[i] ?? 0,
       high: toF(d.daily.temperature_2m_max[i]),
       low: toF(d.daily.temperature_2m_min[i])

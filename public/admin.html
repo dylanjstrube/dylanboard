@@ -1,58 +1,172 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DylanBoard admin</title>
-<style>body{font:16px system-ui;background:#0b1730;color:#eef3f8;max-width:780px;margin:24px auto;padding:0 16px}h2{margin-top:28px}input,button,textarea{font:inherit;padding:8px;border-radius:8px;border:1px solid #345;background:#12233d;color:inherit}.r{display:flex;gap:6px;margin:6px 0;flex-wrap:wrap}button{cursor:pointer;background:#4fc3b8;color:#06121f;border:0;font-weight:600}input[type=color]{padding:0;width:44px}small{color:#9fb2c6}</style>
-<h1>DylanBoard admin</h1><div id="app">Loading…</div>
+<style>
+:root{
+  --bg:#0b1730;--card:#12233d;--border-col:#345;--text:#eef3f8;--muted:#9fb2c6;
+  --accent:#4fc3b8;--accent-text:#06121f;
+  --cal-0:#4fc3b8;--cal-1:#8bd17c;--cal-2:#ffd166;--cal-3:#f48fb1;
+}
+body{font:16px system-ui;background:var(--bg);color:var(--text);max-width:780px;margin:24px auto;padding:0 16px;transition:background .2s,color .2s}
+h2{margin-top:28px;color:var(--text)}
+input,button,textarea{font:inherit;padding:8px;border-radius:8px;border:1px solid var(--border-col);background:var(--card);color:var(--text)}
+.r{display:flex;gap:6px;margin:6px 0;flex-wrap:wrap}
+button{cursor:pointer;background:var(--accent);color:var(--accent-text);border:0;font-weight:600}
+button.ghost{background:var(--card);color:var(--text);border:1px solid var(--border-col)}
+input[type=color]{padding:0;width:44px}
+small{color:var(--muted)}
+
+/* theme picker */
+.theme-row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 0}
+.theme-swatch{width:32px;height:32px;border-radius:50%;cursor:pointer;border:3px solid transparent;position:relative;transition:transform .15s}
+.theme-swatch:hover{transform:scale(1.12)}
+.theme-swatch.active{border-color:var(--accent)}
+.theme-swatch[data-theme=default]{background:#0b1730}
+.theme-swatch[data-theme=slate]{background:#1c1c1e}
+.theme-swatch[data-theme=ember]{background:#1a0f0a}
+.theme-swatch[data-theme=clean]{background:#f0f4f8}
+.theme-swatch[data-theme=sky]{background:#e8f2fb}
+.theme-swatch[data-theme=linen]{background:#f2f0ed}
+.theme-name{font-size:12px;color:var(--muted);margin:6px 0 0}
+</style>
+
+<h1 style="color:var(--text)">DylanBoard admin</h1>
+
+<h2>Theme</h2>
+<div class="theme-row" id="theme-swatches">
+  <div class="theme-swatch" data-theme="default" title="Default" onclick="pickTheme('default')"></div>
+  <div class="theme-swatch" data-theme="slate"   title="Slate"   onclick="pickTheme('slate')"></div>
+  <div class="theme-swatch" data-theme="ember"   title="Ember"   onclick="pickTheme('ember')"></div>
+  <div class="theme-swatch" data-theme="clean"   title="Clean"   onclick="pickTheme('clean')"></div>
+  <div class="theme-swatch" data-theme="sky"     title="Sky"     onclick="pickTheme('sky')"></div>
+  <div class="theme-swatch" data-theme="linen"   title="Linen"   onclick="pickTheme('linen')"></div>
+</div>
+<p class="theme-name" id="theme-name-label"></p>
+
+<div id="app">Loading…</div>
+
 <h2>Blink camera</h2>
 <div id="blink-status">Checking…</div>
 <div id="blink-login" style="display:none;margin-top:10px">
   <div class="r"><input id="blink-email" type="email" placeholder="Blink email" size="28"><input id="blink-pass" type="password" placeholder="Password" size="20"><button onclick="blinkLogin()">Sign in</button></div>
   <div id="blink-pin" style="display:none;margin-top:6px" class="r"><input id="blink-pin-val" placeholder="PIN from Blink" size="10"><button onclick="blinkVerify()">Verify PIN</button></div>
 </div>
-<p id="blink-msg" style="color:#9fb2c6"></p>
+<p id="blink-msg" style="color:var(--muted)"></p>
+
 <script>
-let C;const $=id=>document.getElementById(id);
+const THEMES = {
+  default: {bg:'#0b1730',card:'#12233d',border:'#345',   text:'#eef3f8',muted:'#9fb2c6',accent:'#4fc3b8',accentText:'#06121f',cal:['#4fc3b8','#8bd17c','#ffd166','#f48fb1']},
+  slate:   {bg:'#1c1c1e',card:'#2c2c2e',border:'#48484a',text:'#f2f2f7', muted:'#8e8e93',accent:'#636366',accentText:'#f2f2f7', cal:['#78b4c0','#7aaa7a','#b8a86a','#c48fa0']},
+  ember:   {bg:'#1a0f0a',card:'#2d1810',border:'#5a3020',text:'#fdf0e8', muted:'#a0836e',accent:'#ff6b35',accentText:'#1a0a04', cal:['#5ab8cc','#90b860','#f0b840','#e89070']},
+  clean:   {bg:'#f0f4f8',card:'#ffffff', border:'#c8d4e0',text:'#1a2744', muted:'#6b7a99',accent:'#2eaaa0',accentText:'#ffffff', cal:['#1a7a72','#2a6020','#8a6000','#8a1a44']},
+  sky:     {bg:'#e8f2fb',card:'#ffffff', border:'#b8d0e8',text:'#0f2a4a', muted:'#5a7a9a',accent:'#2878c8',accentText:'#ffffff', cal:['#0d5a52','#28581e','#6e4e00','#781040']},
+  linen:   {bg:'#f2f0ed',card:'#ffffff', border:'#d0ccc8',text:'#2a2825', muted:'#7a7570',accent:'#6b6560',accentText:'#ffffff', cal:['#1a6a62','#285e1a','#7a5600','#7a1840']}
+};
+const THEME_LABELS = {default:'Default',slate:'Slate',ember:'Ember',clean:'Clean',sky:'Sky',linen:'Linen'};
+
+let C; let currentTheme = 'default';
+const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const q=s=>[...document.querySelectorAll(s)];
-async function init(){const r=await fetch('/api/config?admin');if(r.status===401){location='/login.html';return}C=await r.json();render()}
-function render(){$('app').innerHTML=`<h2>Calendars (up to 5)</h2><small>Paste each calendar’s iCal link: Google’s “Secret address in iCal format”, or an iCloud public (webcal://) link.</small>`
-+C.calendars.map((c,i)=>`<div class="r"><input class="e" size="3" value="${esc(c.emoji)}"><input class="n" size="14" placeholder="Name" value="${esc(c.name)}"><input class="c" type="color" value="${esc(c.color)}"><input class="u" style="flex:1;min-width:220px" placeholder="https://… or webcal://…" value="${esc(c.url||'')}"><button onclick="del(${i})">Remove</button></div>`).join('')
-+(C.calendars.length<5?`<button onclick="add()">Add calendar</button>`:'')
-+`<h2>Stock tickers (up to 16)</h2><textarea id="t" rows="3" style="width:100%">${esc(C.tickers.join(', '))}</textarea><h2>Countdowns</h2>`
-+[0,1,2].map(i=>{const x=C.countdowns[i]||{name:'',date:''};return `<div class="r"><input class="cn" placeholder="Name" value="${esc(x.name)}"><input class="cd" type="date" value="${esc(x.date)}"></div>`}).join('')
-+`<p><button onclick="save()">Save changes</button> <span id="m"></span></p>`}
-function grab(){const e=q('.e'),n=q('.n'),c=q('.c'),u=q('.u'),a=q('.cn'),b=q('.cd');
-C.calendars=e.map((_,i)=>({emoji:e[i].value,name:n[i].value,color:c[i].value,url:u[i].value}));
-C.tickers=$('t').value.split(/[\s,]+/).filter(Boolean);C.countdowns=a.map((_,i)=>({name:a[i].value,date:b[i].value}))}
-function add(){grab();C.calendars.push({name:'',emoji:'📅',color:'#4fc3b8',url:''});render()}
-function del(i){grab();C.calendars.splice(i,1);render()}
-async function save(){grab();const r=await fetch('/api/config',{method:'PUT',body:JSON.stringify(C)});if(r.status===401){location='/login.html';return}$('m').textContent=r.ok?'Saved. The board updates within 10 minutes.':'Save failed'}
+
+function applyTheme(name) {
+  const t = THEMES[name] || THEMES.default;
+  const r = document.documentElement.style;
+  r.setProperty('--bg',       t.bg);
+  r.setProperty('--card',     t.card);
+  r.setProperty('--border-col', t.border);
+  r.setProperty('--text',     t.text);
+  r.setProperty('--muted',    t.muted);
+  r.setProperty('--accent',   t.accent);
+  r.setProperty('--accent-text', t.accentText);
+  t.cal.forEach((c,i) => r.setProperty('--cal-'+i, c));
+  q('.theme-swatch').forEach(el => el.classList.toggle('active', el.dataset.theme === name));
+  $('theme-name-label').textContent = THEME_LABELS[name] || name;
+  currentTheme = name;
+  // update color pickers and C.calendars to match theme
+  const pickers = q('.c');
+  t.cal.forEach((c, i) => {
+    if (pickers[i]) pickers[i].value = c;
+    if (C && C.calendars[i]) C.calendars[i].color = c;
+  });
+}
+
+function pickTheme(name) {
+  applyTheme(name);
+  if (C) { C.theme = name; saveTheme(); }
+}
+
+async function saveTheme() {
+  const payload = JSON.parse(JSON.stringify(C));
+  payload.theme = currentTheme;
+  await fetch('/api/config', {method:'PUT', body: JSON.stringify(payload)});
+}
+
+async function init() {
+  const r = await fetch('/api/config?admin');
+  if (r.status === 401) { location = '/login.html'; return; }
+  C = await r.json();
+  applyTheme(C.theme || 'default');
+  render();
+}
+
+function render() {
+  $('app').innerHTML =
+    `<h2>Calendars (up to 5)</h2><small>Paste each calendar's iCal link: Google's "Secret address in iCal format", or an iCloud public (webcal://) link.</small>`
+    + C.calendars.map((c,i) => `<div class="r"><input class="e" size="3" value="${esc(c.emoji)}"><input class="n" size="14" placeholder="Name" value="${esc(c.name)}"><input class="c" type="color" value="${esc(c.color)}"><input class="u" style="flex:1;min-width:220px" placeholder="https://… or webcal://…" value="${esc(c.url||'')}"><button class="ghost" onclick="del(${i})">Remove</button></div>`).join('')
+    + (C.calendars.length < 5 ? `<button onclick="add()">Add calendar</button>` : '')
+    + `<h2>Stock tickers (up to 16)</h2><textarea id="t" rows="3" style="width:100%">${esc(C.tickers.join(', '))}</textarea><h2>Countdowns</h2>`
+    + [0,1,2].map(i => { const x = C.countdowns[i] || {name:'',date:''}; return `<div class="r"><input class="cn" placeholder="Name" value="${esc(x.name)}"><input class="cd" type="date" value="${esc(x.date)}"></div>`; }).join('')
+    + `<p><button onclick="save()">Save changes</button> <span id="m" style="color:var(--muted)"></span></p>`;
+}
+
+function grab() {
+  const e=q('.e'),n=q('.n'),c=q('.c'),u=q('.u'),a=q('.cn'),b=q('.cd');
+  C.calendars = e.map((_,i) => ({emoji:e[i].value, name:n[i].value, color:c[i].value, url:u[i].value}));
+  C.tickers = $('t').value.split(/[\s,]+/).filter(Boolean);
+  C.countdowns = a.map((_,i) => ({name:a[i].value, date:b[i].value}));
+}
+
+function add() { grab(); C.calendars.push({name:'',emoji:'📅',color:'#4fc3b8',url:''}); render(); }
+function del(i) { grab(); C.calendars.splice(i,1); render(); }
+
+async function save() {
+  grab();
+  C.theme = currentTheme;
+  const r = await fetch('/api/config', {method:'PUT', body:JSON.stringify(C)});
+  if (r.status === 401) { location = '/login.html'; return; }
+  $('m').textContent = r.ok ? 'Saved. The board updates within 10 minutes.' : 'Save failed';
+}
 
 // ── Blink ─────────────────────────────────────────────────────────────────
-async function blinkStatus(){
-  const r=await fetch('/api/blink-auth',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'status'})});
-  const d=await r.json();
-  const el=$('blink-status');
-  if(d.connected){el.innerHTML='<span style="color:#5fd38d">● Connected</span> <button onclick="blinkDisconnect()">Disconnect</button>';$('blink-login').style.display='none';$('blink-pin').style.display='none'}
-  else{el.innerHTML='<span style="color:#ff7a7a">● Not connected</span>';$('blink-login').style.display='block';$('blink-pin').style.display='none'}}
-async function blinkLogin(){
-  const email=$('blink-email').value.trim(),password=$('blink-pass').value;
-  if(!email||!password){$('blink-msg').textContent='Enter email and password';return}
+async function blinkStatus() {
+  const r = await fetch('/api/blink-auth', {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({action:'status'})});
+  const d = await r.json();
+  const el = $('blink-status');
+  if (d.connected) { el.innerHTML='<span style="color:#5fd38d">● Connected</span> <button class="ghost" onclick="blinkDisconnect()">Disconnect</button>'; $('blink-login').style.display='none'; $('blink-pin').style.display='none'; }
+  else { el.innerHTML='<span style="color:#ff7a7a">● Not connected</span>'; $('blink-login').style.display='block'; $('blink-pin').style.display='none'; }
+}
+async function blinkLogin() {
+  const email=$('blink-email').value.trim(), password=$('blink-pass').value;
+  if (!email||!password) { $('blink-msg').textContent='Enter email and password'; return; }
   $('blink-msg').textContent='Signing in…';
-  const r=await fetch('/api/blink-auth',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'login',email,password})});
-  const d=await r.json();
-  if(d.error){$('blink-msg').textContent='Error: '+d.error+(d.detail?' — '+d.detail:'');return}
-  if(d.requiresPin){$('blink-pin').style.display='block';$('blink-msg').textContent='Check your email or phone for a PIN from Blink.';return}
-  $('blink-msg').textContent='Connected!';blinkStatus()}
-async function blinkVerify(){
+  const r = await fetch('/api/blink-auth', {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({action:'login',email,password})});
+  const d = await r.json();
+  if (d.error) { $('blink-msg').textContent='Error: '+d.error+(d.detail?' — '+d.detail:''); return; }
+  if (d.requiresPin) { $('blink-pin').style.display='block'; $('blink-msg').textContent='Check your email or phone for a PIN from Blink.'; return; }
+  $('blink-msg').textContent='Connected!'; blinkStatus();
+}
+async function blinkVerify() {
   const pin=$('blink-pin-val').value.trim();
-  if(!pin){$('blink-msg').textContent='Enter the PIN';return}
+  if (!pin) { $('blink-msg').textContent='Enter the PIN'; return; }
   $('blink-msg').textContent='Verifying…';
-  const r=await fetch('/api/blink-auth',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'verify',pin})});
-  const d=await r.json();
-  if(d.error){$('blink-msg').textContent='Error: '+d.error;return}
-  $('blink-msg').textContent='Connected!';blinkStatus()}
-async function blinkDisconnect(){
-  await fetch('/api/blink-auth',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'disconnect'})});
-  blinkStatus()}
+  const r = await fetch('/api/blink-auth', {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({action:'verify',pin})});
+  const d = await r.json();
+  if (d.error) { $('blink-msg').textContent='Error: '+d.error; return; }
+  $('blink-msg').textContent='Connected!'; blinkStatus();
+}
+async function blinkDisconnect() {
+  await fetch('/api/blink-auth', {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({action:'disconnect'})});
+  blinkStatus();
+}
 
-init();blinkStatus();
+init(); blinkStatus();
 </script>

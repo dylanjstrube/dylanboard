@@ -93,6 +93,11 @@ function drawSparkline(id, data, bollinger, displayLast) {
 
 async function loadWeather() {
   const w = await api("/api/weather");
+  if (w.error || w.temp == null) {
+    g("wx-temp").textContent = "--°";
+    g("wx-cond").textContent = "Weather unavailable";
+    return;
+  }
   g("wx-temp").textContent = w.temp + "°";
   g("wx-cond").textContent = `Feels like ${w.feels}° · ${w.desc}`;
   g("days").innerHTML = w.forecast.map((d) =>
@@ -161,14 +166,26 @@ async function loadTodos() {
   if (!el) return;
   if (d.tasks && d.tasks.length)
     el.innerHTML = d.tasks.map((t) => `<li>${esc(t)}</li>`).join("");
-  else if (!d.noKey)
+  else if (d.noKey)
+    el.innerHTML = `<li style="opacity:.5">To Do not configured</li>`;
+  else if (d.error)
+    el.innerHTML = `<li style="opacity:.5">⚠ ${esc(d.error)}</li>`;
+  else
     el.innerHTML = `<li style="opacity:.5">No tasks</li>`;
 }
 
 async function loadNest() {
   const d = await api("/api/nest");
   const el = g("nest");
-  if (!el || d.noKey) return;
+  if (!el) return;
+  if (d.noKey) {
+    el.innerHTML = `<div style="opacity:.5;font-size:16px">Nest not configured</div>`;
+    return;
+  }
+  if (d.error) {
+    el.innerHTML = `<div style="opacity:.5;font-size:16px">⚠ Nest error</div>`;
+    return;
+  }
   if (!d.thermostats || !d.thermostats.length) return;
   const labels = ["1ST FLOOR", "2ND FLOOR"];
   el.innerHTML = d.thermostats.slice(0, 2).map((t, i) => {

@@ -20,6 +20,7 @@ export const DEFAULTS = {
     { name: "Outdoor Soccer", emoji: "⚽", color: "#8bd17c", url: "" }
   ],
   tickers: ["ABNB","AMZN","BRK.B","DIS","DXCM","IDXX","NET","NFLX","NVDA","PYPL","ROKU","SHOP","SPOT","TSLA","VOO","ZM"],
-  countdowns: [{ name: "Christmas", date: "2026-12-25" }, { name: "Big Powderhorn Skiing", date: "2027-01-21" }, { name: "Noah Kahan Concert", date: "2027-05-26" }]
+  countdowns: [{ name: "Christmas", date: "2026-12-25" }, { name: "Big Powderhorn Skiing", date: "2027-01-21" }, { name: "Noah Kahan Concert", date: "2027-05-26" }],
+  theme: "default"
 };
 export async function getConfig() { return { ...DEFAULTS, ...((await store().get("config", { type: "json" })) || {}) }; }

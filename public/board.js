@@ -59,14 +59,12 @@ function bbands(data, period = 20) {
 
 function drawSparkline(id, data, bollinger, displayLast) {
   if (!data || data.length < 2) return;
-  // Compute BBands over full history for accurate 20-period SMA, then slice to display window
-  const bands = bollinger && data.length >= 20 ? bbands(data) : null;
   const display = displayLast ? data.slice(-displayLast) : data;
-  const displayBands = bands && displayLast ? bands.slice(-displayLast) : bands;
-  const indexedBands = displayBands ? displayBands.map((b, i) => ({ i, mean: b.mean, upper: b.upper, lower: b.lower })) : null;
+  // Compute BBands over the display window; b.i is the index within display[]
+  const bands = bollinger && display.length >= 20 ? bbands(display) : null;
 
   // Scale y to the band+price range so bands are always visible
-  const allVals = [...display, ...(indexedBands ? indexedBands.flatMap((b) => [b.upper, b.lower]) : [])];
+  const allVals = [...display, ...(bands ? bands.flatMap((b) => [b.upper, b.lower]) : [])];
   const rawMn = Math.min(...allVals), rawMx = Math.max(...allVals);
   if (rawMn === rawMx) return;
   const pad = (rawMx - rawMn) * 0.05;
@@ -77,11 +75,12 @@ function drawSparkline(id, data, bollinger, displayLast) {
   const y = (v) => (55 - (v - mn) / (mx - mn) * 50).toFixed(1);
   const pricePts = display.map((v, i) => `${x(i)},${y(v)}`).join(" ");
   let svg = "";
-  if (indexedBands && indexedBands.length >= 2) {
-    const uPts = indexedBands.map((b) => `${x(b.i)},${y(b.upper)}`).join(" ");
-    const lPts = indexedBands.map((b) => `${x(b.i)},${y(b.lower)}`).join(" ");
-    const mPts = indexedBands.map((b) => `${x(b.i)},${y(b.mean)}`).join(" ");
-    const lPtsRev = [...indexedBands].reverse().map((b) => `${x(b.i)},${y(b.lower)}`).join(" ");
+  // bands[k].i is the display[] index — same scale as pricePts, so alignment is exact
+  if (bands && bands.length >= 2) {
+    const uPts = bands.map((b) => `${x(b.i)},${y(b.upper)}`).join(" ");
+    const lPts = bands.map((b) => `${x(b.i)},${y(b.lower)}`).join(" ");
+    const mPts = bands.map((b) => `${x(b.i)},${y(b.mean)}`).join(" ");
+    const lPtsRev = [...bands].reverse().map((b) => `${x(b.i)},${y(b.lower)}`).join(" ");
     svg += `<polygon points="${uPts} ${lPtsRev}" fill="rgba(79,195,184,.18)" stroke="none"/>`;
     svg += `<polyline fill="none" stroke="rgba(79,195,184,.7)" stroke-width="1" points="${uPts}"/>`;
     svg += `<polyline fill="none" stroke="rgba(79,195,184,.7)" stroke-width="1" points="${lPts}"/>`;

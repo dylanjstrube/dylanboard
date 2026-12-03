@@ -71,11 +71,11 @@ function drawSparkline(id, data, bollinger, displayLast) {
     ? allBands.filter((b) => b.i >= start).map((b) => ({ ...b, i: b.i - start }))
     : null;
 
-  // Scale y to the band+price range so bands are always visible
-  const allVals = [...display, ...(bands ? bands.flatMap((b) => [b.upper, b.lower]) : [])];
-  const rawMn = Math.min(...allVals), rawMx = Math.max(...allVals);
+  // Scale y to the price range so the price line uses most of the vertical space.
+  // Bands may extend beyond the chart edges, which is fine — price is the primary focus.
+  const rawMn = Math.min(...display), rawMx = Math.max(...display);
   if (rawMn === rawMx) return;
-  const pad = (rawMx - rawMn) * 0.05;
+  const pad = (rawMx - rawMn) * 0.08;
   const mn = rawMn - pad, mx = rawMx + pad;
 
   const n = display.length;

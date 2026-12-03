@@ -50,8 +50,8 @@ export default async (req) => {
 
   const [quoteResults, chart7, chart1y] = await Promise.all([
     Promise.allSettled(symbols.map((s) => fetchQuote(s, key))),
-    fetchYahooChart("^GSPC", "30m", "5d").catch(() => []),
-    fetchYahooChart("^GSPC", "1d", "1y").catch(() => [])
+    fetchYahooChart("^GSPC", "30m", "1mo").catch(() => []),  // extra history for BBand warm-up
+    fetchYahooChart("^GSPC", "1d", "2y").catch(() => [])    // extra history for BBand warm-up
   ]);
 
   const quotes = quoteResults.map((r, i) =>

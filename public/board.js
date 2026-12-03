@@ -59,9 +59,17 @@ function bbands(data, period = 20) {
 
 function drawSparkline(id, data, bollinger, displayLast) {
   if (!data || data.length < 2) return;
+  // Compute BBands over ALL fetched data (includes warm-up history before the display window)
+  const allBands = bollinger && data.length >= 20 ? bbands(data) : null;
+
+  // Trim price to display window
   const display = displayLast ? data.slice(-displayLast) : data;
-  // Compute BBands over the display window; b.i is the index within display[]
-  const bands = bollinger && display.length >= 20 ? bbands(display) : null;
+  const start = data.length - display.length; // index in data[] where display begins
+
+  // Keep only bands that fall within the display window, re-indexed to display[] positions
+  const bands = allBands
+    ? allBands.filter((b) => b.i >= start).map((b) => ({ ...b, i: b.i - start }))
+    : null;
 
   // Scale y to the band+price range so bands are always visible
   const allVals = [...display, ...(bands ? bands.flatMap((b) => [b.upper, b.lower]) : [])];
@@ -75,7 +83,6 @@ function drawSparkline(id, data, bollinger, displayLast) {
   const y = (v) => (55 - (v - mn) / (mx - mn) * 50).toFixed(1);
   const pricePts = display.map((v, i) => `${x(i)},${y(v)}`).join(" ");
   let svg = "";
-  // bands[k].i is the display[] index — same scale as pricePts, so alignment is exact
   if (bands && bands.length >= 2) {
     const uPts = bands.map((b) => `${x(b.i)},${y(b.upper)}`).join(" ");
     const lPts = bands.map((b) => `${x(b.i)},${y(b.lower)}`).join(" ");
@@ -125,8 +132,8 @@ async function loadStocks() {
     const up = d.sp.pct >= 0;
     g("sp-px").innerHTML =
       `${d.sp.price.toFixed(2)} <span style="font-size:20px;color:var(${up ? "--up" : "--dn"})">${up ? "+" : ""}${d.sp.pct.toFixed(2)}%</span>`;
-    drawSparkline("s7", d.sp.chart7, true, null);
-    drawSparkline("s1", d.sp.chart1y, true, null);
+    drawSparkline("s7", d.sp.chart7, true, 65);   // 5 trading days × 13 half-hours
+    drawSparkline("s1", d.sp.chart1y, true, 252);  // 1 year of daily bars
     const fmtPct = (arr, last) => {
       if (!arr || arr.length < 2) return "";
       const slice = last ? arr.slice(-last) : arr;
@@ -135,8 +142,8 @@ async function loadStocks() {
       const up = chg >= 0;
       return `<span style="color:var(${up ? "--up" : "--dn"})">${up ? "+" : ""}${chg.toFixed(2)}%</span>`;
     };
-    const p7 = g("s7-pct"); if (p7) p7.innerHTML = fmtPct(d.sp.chart7, null);
-    const p1 = g("s1-pct"); if (p1) p1.innerHTML = fmtPct(d.sp.chart1y, null);
+    const p7 = g("s7-pct"); if (p7) p7.innerHTML = fmtPct(d.sp.chart7, 65);
+    const p1 = g("s1-pct"); if (p1) p1.innerHTML = fmtPct(d.sp.chart1y, 252);
   }
   setTimeout(() => safe(loadStocks), d.marketOpen ? 60_000 : 30 * 60_000);
 }

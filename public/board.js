@@ -2,6 +2,34 @@
 const g = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 let cfg = null;
+
+const THEMES = {
+  default: {bg:'#0b1730',card:'#12233d',border:'#345',   text:'#eef3f8',muted:'#9fb2c6',accent:'#4fc3b8'},
+  slate:   {bg:'#1c1c1e',card:'#2c2c2e',border:'#48484a',text:'#f2f2f7', muted:'#8e8e93',accent:'#636366'},
+  ember:   {bg:'#1a0f0a',card:'#2d1810',border:'#5a3020',text:'#fdf0e8', muted:'#a0836e',accent:'#ff6b35'},
+  clean:   {bg:'#f0f4f8',card:'#ffffff', border:'#c8d4e0',text:'#1a2744', muted:'#6b7a99',accent:'#2eaaa0'},
+  sky:     {bg:'#e8f2fb',card:'#ffffff', border:'#b8d0e8',text:'#0f2a4a', muted:'#5a7a9a',accent:'#2878c8'},
+  linen:   {bg:'#f2f0ed',card:'#ffffff', border:'#d0ccc8',text:'#2a2825', muted:'#7a7570',accent:'#6b6560'}
+};
+function hexToRgba(hex, a) {
+  const v = hex.replace('#', '');
+  const r = parseInt(v.slice(0,2),16), gg = parseInt(v.slice(2,4),16), b = parseInt(v.slice(4,6),16);
+  return `rgba(${r},${gg},${b},${a})`;
+}
+function applyTheme(name) {
+  const t = THEMES[name] || THEMES.default;
+  const rs = document.documentElement.style;
+  rs.setProperty('--tx',   t.text);
+  rs.setProperty('--mut',  t.muted);
+  rs.setProperty('--acc',  t.accent);
+  rs.setProperty('--card', hexToRgba(t.card, 0.65));
+  rs.setProperty('--line', hexToRgba(t.border, 0.5));
+  document.documentElement.style.colorScheme = name.match(/clean|sky|linen/) ? 'light' : 'dark';
+  document.body.style.background = t.bg;
+  const stage = g('stage');
+  if (stage) stage.style.background = name === 'default' ? '' :
+    `linear-gradient(180deg, ${t.bg} 0%, ${hexToRgba(t.card, 0.4)} 100%)`;
+}
 async function api(p) { const r = await fetch(p); if (r.status === 401) { location = "/login.html"; throw 0; } return r.json(); }
 const day0 = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const pd = (x) => { const [y, m, d] = x.split("-"); return new Date(+y, m - 1, +d); };
@@ -13,6 +41,7 @@ function tick() {
 }
 async function loadConfig() {
   cfg = await api("/api/config");
+  applyTheme(cfg.theme || 'default');
   g("legend").innerHTML = cfg.calendars.map((c) => `<span style="--c:${esc(c.color)}">${esc(c.emoji)} ${esc(c.name)}${c.hasUrl === false ? " <small style='opacity:.5'>(no URL)</small>" : ""}</span>`).join("");
   const t0 = day0(new Date());
   g("cds").innerHTML = cfg.countdowns.filter((c) => c.name && c.date).map((c) =>

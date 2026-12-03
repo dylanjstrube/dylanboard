@@ -126,8 +126,8 @@ async function loadStocks() {
     const up = d.sp.pct >= 0;
     g("sp-px").innerHTML =
       `${d.sp.price.toFixed(2)} <span style="font-size:20px;color:var(${up ? "--up" : "--dn"})">${up ? "+" : ""}${d.sp.pct.toFixed(2)}%</span>`;
-    drawSparkline("s7", d.sp.chart7, true, 7);
-    drawSparkline("s1", d.sp.chart1y, true, 52);
+    drawSparkline("s7", d.sp.chart7, true, null);
+    drawSparkline("s1", d.sp.chart1y, true, null);
     const fmtPct = (arr, last) => {
       if (!arr || arr.length < 2) return "";
       const slice = last ? arr.slice(-last) : arr;
@@ -136,8 +136,8 @@ async function loadStocks() {
       const up = chg >= 0;
       return `<span style="color:var(${up ? "--up" : "--dn"})">${up ? "+" : ""}${chg.toFixed(2)}%</span>`;
     };
-    const p7 = g("s7-pct"); if (p7) p7.innerHTML = fmtPct(d.sp.chart7, 7);
-    const p1 = g("s1-pct"); if (p1) p1.innerHTML = fmtPct(d.sp.chart1y, 52);
+    const p7 = g("s7-pct"); if (p7) p7.innerHTML = fmtPct(d.sp.chart7, null);
+    const p1 = g("s1-pct"); if (p1) p1.innerHTML = fmtPct(d.sp.chart1y, null);
   }
   setTimeout(() => safe(loadStocks), d.marketOpen ? 60_000 : 30 * 60_000);
 }
